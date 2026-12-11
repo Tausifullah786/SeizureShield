@@ -4,6 +4,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from app.routes import auth
 from fastapi import FastAPI
+from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from app.routes import auth, patients
 from app.database import connect_to_mongo, close_mongo_connection
@@ -36,18 +37,14 @@ async def health_check():
 app.include_router(auth.router)
 app.include_router(patients.router)
 app.include_router(analyses.router)
-# Serve the frontend from the same origin as the API.
-# This avoids CORS configuration entirely and lets Google OAuth work.
-# Serve the frontend from the same origin as the API.
-# Search upward so this works regardless of where main.py sits.
-_here = Path(__file__).resolve()
-FRONTEND_DIR = next(
-    (p / "frontend" for p in _here.parents if (p / "frontend").is_dir()),
-    None,
-)
 
-if FRONTEND_DIR:
-    print(f"Serving frontend from: {FRONTEND_DIR}")
-    app.mount("/", StaticFiles(directory=FRONTEND_DIR, html=True), name="frontend")
+FRONTEND_DIST = Path(__file__).resolve().parents[2] / "frontend" / "dist"
+if (FRONTEND_DIST / "index.html").is_file():
+    # The original top-level .html URLs are now client-side React routes.
+    @app.api_route("/{page}.html", methods=["GET", "HEAD"], include_in_schema=False)
+    async def frontend_page(page: str):
+        return FileResponse(FRONTEND_DIST / "index.html")
+
+    app.mount("/", StaticFiles(directory=FRONTEND_DIST, html=True), name="frontend")
 else:
-    print("WARNING: frontend directory not found — static files not served")
+    print("Frontend build missing. Run npm run build in frontend/ to serve it here.")

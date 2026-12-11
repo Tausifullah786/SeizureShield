@@ -3,7 +3,7 @@
 const TOKEN_KEY = "ss_token";
 const DOCTOR_KEY = "ss_doctor";
 
-const auth = {
+export const auth = {
   save(token, doctor) {
     localStorage.setItem(TOKEN_KEY, token);
     localStorage.setItem(DOCTOR_KEY, JSON.stringify(doctor));
@@ -23,9 +23,9 @@ async function request(path, options = {}) {
   const headers = { ...(options.headers || {}) };
 
   const token = auth.token();
-  if (token) headers["Authorization"] = `Bearer ${token}`;
+  if (token) headers.Authorization = `Bearer ${token}`;
 
-  // Don't set Content-Type for FormData — the browser adds the boundary itself
+  //the browser adds the boundary itself
   if (options.body && !(options.body instanceof FormData)) {
     headers["Content-Type"] = "application/json";
   }
@@ -51,7 +51,7 @@ async function request(path, options = {}) {
   return res.status === 204 ? null : res.json();
 }
 
-const api = {
+export const api = {
   signup: (body) => request("/auth/signup", { method: "POST", body: JSON.stringify(body) }),
   login: (body) => request("/auth/login", { method: "POST", body: JSON.stringify(body) }),
   google: (credential) => request("/auth/google", { method: "POST", body: JSON.stringify({ credential }) }),
@@ -69,6 +69,8 @@ const api = {
   },
   listAnalyses: (patientId) =>
     request(`/analyses${patientId ? `?patient_id=${patientId}` : ""}`),
+  // The API passes limit to MongoDB, where zero returns the full history.
+  listAllAnalyses: () => request("/analyses?limit=0"),
   getAnalysis: (id) => request(`/analyses/${id}`),
 
   modelInfo: () => request("/model/info"),
